@@ -7,6 +7,7 @@ import { BlockAssembler, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { activityOf } from './activity.ts'
 import { selectForSession } from './session-model.ts'
 import { composeAsk, composeFirst, isOurPreamble } from './compose.ts'
+import { failureText } from './failure.ts'
 import { archivedSessionIds } from './archived.ts'
 import { cardModels, readModelCatalog } from './models.ts'
 import { APP_DIR, cleanOldApps, type Logger, MAX_REPLACE_ATTEMPTS, peerAction, petLaunch, PLUGIN_ROOT, readyMessage } from './runtime.ts'
@@ -418,7 +419,7 @@ export function apply(ctx: DshContext) {
       case 'turn/end': {
         const kind = data.reason?.kind
         if (kind === 'completed' || kind === 'max-tokens') push(sid, 'done', { detail: kind })
-        else if (kind === 'error') push(sid, 'error', { detail: String(data.reason?.message ?? data.reason?.error ?? 'turn ended with an error').slice(0, 2000) })
+        else if (kind === 'error') push(sid, 'error', { detail: failureText(data.reason?.error ?? data.reason?.message).slice(0, 2000) })
         else push(sid, 'idle', { detail: kind })
         if (asks.has(sid)) link.send({ type: 'ask-done', askId: asks.get(sid), sessionId: sid, title: titles.get(sid), reason: kind })
         // A card that closed while this turn ran leaves its session here. The
@@ -438,7 +439,7 @@ export function apply(ctx: DshContext) {
   }, { global: true })
 
   ctx.on('agent/error', ({ agent, error }) => {
-    const detail = String(error?.message ?? error).slice(0, 2000)
+    const detail = failureText(error, 'agent error').slice(0, 2000)
     push(agent.id, 'error', { detail })
     if (asks.has(agent.id)) link.send({ type: 'ask-error', askId: asks.get(agent.id), sessionId: agent.id, error: detail })
   }, { global: true })

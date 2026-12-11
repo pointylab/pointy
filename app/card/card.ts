@@ -27,6 +27,8 @@ let shotKind: 'focus' | 'element' = 'element'
 let element: GrabElement | undefined
 let askId: string | undefined
 let finished = false
+// ask-error put the reason on the card; the ask-done that follows keeps it
+let errorShown = false
 let sessionId: string | undefined
 // A new task has no name until the agent gives it one; a session picked
 // from the list may have none either.
@@ -628,6 +630,7 @@ async function send(instruction: string, label?: string) {
   if (!followUp) sessionName = nameOf(known.get(to))
   askId = newId()
   finished = false
+  errorShown = false
   asked = true
   addTurn(label || extra || instruction)
   input.value = ''
@@ -901,11 +904,13 @@ window.card.onAgent((msg) => {
     case 'ask-done':
       finished = true
       if (rename(msg.title)) showTitle()
-      setStatus(msg.reason === 'completed' ? 'done' : 'error', msg.reason === 'completed' ? '完成' : `结束（${msg.reason}）`)
       stopProgress()
-      activity.className = ''
-      activity.hidden = msg.reason === 'completed'
-      if (msg.reason !== 'completed') activity.textContent = `结束（${msg.reason}）`
+      if (!(errorShown && msg.reason !== 'completed')) {
+        setStatus(msg.reason === 'completed' ? 'done' : 'error', msg.reason === 'completed' ? '完成' : `结束（${msg.reason}）`)
+        activity.className = ''
+        activity.hidden = msg.reason === 'completed'
+        if (msg.reason !== 'completed') activity.textContent = `结束（${msg.reason}）`
+      }
       if (reply?.text) addAfterLinks(progressFull ? keyLinks(reply.text) : [])
       if (progressFull && reply?.el && reply.text.length > 400) {
         stick = false
@@ -916,6 +921,7 @@ window.card.onAgent((msg) => {
       window.card.rendered('answered')
       break
     case 'ask-error':
+      errorShown = true
       setStatus('error', '出错了')
       stopProgress()
       activity.hidden = false
