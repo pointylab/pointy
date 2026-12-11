@@ -6,6 +6,7 @@ import path from 'node:path'
 import { BlockAssembler, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { activityOf } from './activity.ts'
 import { composeAsk, composeFirst, isOurPreamble } from './compose.ts'
+import { archivedSessionIds } from './archived.ts'
 import { APP_DIR, cleanOldApps, type Logger, MAX_REPLACE_ATTEMPTS, peerAction, petLaunch, PLUGIN_ROOT, readyMessage } from './runtime.ts'
 
 interface Route { provider: string, model: string }
@@ -524,7 +525,7 @@ export function apply(ctx: DshContext) {
       Promise.all([listSessions().catch(() => []), modelCatalog().catch(() => ({}))]).then(([items, catalog]) => link.send({
         type: 'sessions',
         reqId: msg.reqId,
-        activeRoot: activeRoot ?? items[0]?.sessionId,
+        activeRoot: liveRoot() ?? items[0]?.sessionId,
         items: items.slice(0, 15),
         model: (route ?? DEFAULT_ROUTE).model,
         workspaces: workspaceList(),
@@ -560,6 +561,12 @@ export function apply(ctx: DshContext) {
     }
   }
 
+  // The session Pointy treats as current, unless the user archived it in DSH:
+  // an archived session takes no new asks or files, so it counts as none.
+  function liveRoot() {
+    return activeRoot !== undefined && !archivedSessionIds(ctx.get('workspaceRegistry')).has(activeRoot) ? activeRoot : undefined
+  }
+
   async function listSessions(): Promise<SessionItem[]> {
     const controller = ctx.get('sessionController')
     const seen = new Map<string, SessionItem>([...titles].filter(([id]) => !leaving.has(id)).map(([id, title]) => [id, { sessionId: id, title }]))
@@ -575,7 +582,11 @@ export function apply(ctx: DshContext) {
         seen.set(item.sessionId, { sessionId: item.sessionId, title, updatedAt: item.updatedAt, running: item.running, model, workspace: workspaceOf.get(item.sessionId) })
       }
     }
+    // Archived in DSH: left out like its sidebar does, also when a cached title brought it in.
+    // Read after the list call, so an archive made while it ran still counts.
+    const archived = archivedSessionIds(ctx.get('workspaceRegistry'))
     return [...seen.values()]
+      .filter(s => !archived.has(s.sessionId))
       .sort((a, b) => Number(b.updatedAt ?? 0) - Number(a.updatedAt ?? 0) || String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))
   }
 
@@ -804,11 +815,12 @@ export function apply(ctx: DshContext) {
       .filter(p => typeof p === 'string' && path.isAbsolute(p) && fs.existsSync(p))
       .slice(0, MAX_DROPPED_FILES)
     if (files.length === 0) return { ok: false, error: '这些文件找不到' }
-    const agent = activeRoot === undefined ? undefined : ctx.agents.get(activeRoot)
+    const root = liveRoot()
+    const agent = root === undefined ? undefined : ctx.agents.get(root)
     if (agent === undefined) return { ok: false, error: '还没有正在用的会话，先在 DSH 里说句话吧' }
     const text = ['用户把这些文件拖给了 Pointy，请先查看：', ...files.map(f => `- ${f}`)].join('\n')
     agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
-    return { ok: true, sessionId: activeRoot, count: files.length }
+    return { ok: true, sessionId: root, count: files.length }
   }
 
   async function generateLine(req: Extract<PetMessage, { type: 'line-request' }>) {
