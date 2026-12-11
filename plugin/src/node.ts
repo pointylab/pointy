@@ -7,6 +7,7 @@ import { BlockAssembler, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { activityOf } from './activity.ts'
 import { composeAsk, composeFirst, isOurPreamble } from './compose.ts'
 import { archivedSessionIds } from './archived.ts'
+import { cardModels, readModelCatalog } from './models.ts'
 import { APP_DIR, cleanOldApps, type Logger, MAX_REPLACE_ATTEMPTS, peerAction, petLaunch, PLUGIN_ROOT, readyMessage } from './runtime.ts'
 
 interface Route { provider: string, model: string }
@@ -60,10 +61,6 @@ interface WorkspaceRegistry {
   /** Absent from DSH versions that cannot archive a session from a plugin. */
   archiveSession?(sessionId: string, options?: { stopActivity?: boolean }): Promise<void>
   archivedSessionIds?: readonly string[]
-}
-interface ModelCatalog {
-  groups?: { id: string, name: string, models: { id: string, name?: string, reasoning?: { efforts?: { id: string, name?: string }[], defaultEffort?: string } }[] }[]
-  default?: { provider?: string, model?: string, reasoningEffort?: string }
 }
 interface Suggestion { label: string, prompt: string }
 
@@ -622,18 +619,7 @@ export function apply(ctx: DshContext) {
   }
 
   async function modelCatalog() {
-    const controller = ctx.get('sessionController')
-    if (!controller?.modelCatalog) return {}
-    const catalog: ModelCatalog | undefined = await controller.modelCatalog()
-    const models = (catalog?.groups ?? []).flatMap(g => g.models.map(m => ({
-      provider: g.id,
-      providerName: g.name,
-      model: m.id,
-      name: m.name || m.id,
-      ...(m.reasoning?.efforts?.length ? { efforts: m.reasoning.efforts.map(e => ({ id: e.id, name: e.name || e.id })), defaultEffort: m.reasoning.defaultEffort } : {}),
-    })))
-    const d = catalog?.default
-    return { models, defaultModel: d?.provider && d?.model ? { provider: d.provider, model: d.model, ...(d.reasoningEffort ? { reasoningEffort: d.reasoningEffort } : {}) } : undefined }
+    return cardModels(await readModelCatalog(service => ctx.get(service)))
   }
 
   async function suggest({ material }: { material: Material }): Promise<Suggestion[]> {
