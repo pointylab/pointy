@@ -7,6 +7,7 @@ import { BlockAssembler, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { activityOf } from './activity.ts'
 import { composeAsk, composeFirst, isOurPreamble } from './compose.ts'
 import { APP_DIR, cleanOldApps, type Logger, MAX_REPLACE_ATTEMPTS, peerAction, petLaunch, PLUGIN_ROOT, readyMessage } from './runtime.ts'
+import { isChildSession } from './sessions.ts'
 
 interface Route { provider: string, model: string }
 interface Agent { followup(message: unknown): void }
@@ -371,8 +372,8 @@ export function apply(ctx: DshContext) {
   }
 
   function isRoot(session: any) {
-    const depth = session?.header?.delegationDepth ?? session?.delegationDepth
-    return depth === undefined || depth === 0
+    const header = session?.header
+    return !isChildSession({ origin: header?.origin ?? session?.origin, delegationDepth: header?.delegationDepth ?? session?.delegationDepth })
   }
 
   ctx.on('session/event', (session, event) => {
@@ -383,6 +384,8 @@ export function apply(ctx: DshContext) {
       case 'session/title':
         // DSH 起正式标题前拿第一条消息开头当临时标题，那就是我们拼的内容块，不往外报
         if (typeof data.title !== 'string') break
+        // 子任务和侧边对话不进会话列表，标题也不记，免得从 titles 混回列表
+        if (!isRoot(session)) break
         if (isOurPreamble(data.title)) {
           titles.delete(sid)
         } else {
@@ -567,6 +570,11 @@ export function apply(ctx: DshContext) {
     if (controller) {
       const { items } = await controller.list({}, AbortSignal.timeout(5000))
       for (const item of items) {
+        if (isChildSession(item)) {
+          // Its title may have come in through session/title before the list did.
+          seen.delete(item.sessionId)
+          continue
+        }
         if (item.archived || item.blank || leaving.has(item.sessionId)) continue
         const named = item.projections?.values?.title ?? item.title ?? titles.get(item.sessionId)
         const title = isOurPreamble(named) ? undefined : named
