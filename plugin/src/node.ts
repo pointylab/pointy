@@ -5,12 +5,13 @@ import os from 'node:os'
 import path from 'node:path'
 import { BlockAssembler, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { activityOf } from './activity.ts'
+import { selectForSession } from './session-model.ts'
 import { composeAsk, composeFirst, isOurPreamble } from './compose.ts'
 import { archivedSessionIds } from './archived.ts'
 import { APP_DIR, cleanOldApps, type Logger, MAX_REPLACE_ATTEMPTS, peerAction, petLaunch, PLUGIN_ROOT, readyMessage } from './runtime.ts'
 
 interface Route { provider: string, model: string }
-interface Agent { followup(message: unknown): void }
+interface Agent { followup(message: unknown): void, model?: { select?(selection: Route & { reasoningEffort?: string }): void } }
 interface DshContext {
   logger?: Logger
   llm: {
@@ -775,15 +776,7 @@ export function apply(ctx: DshContext) {
     if (model?.provider && model?.model) {
       const request = { provider: String(model.provider), model: String(model.model), ...(model.reasoningEffort ? { reasoningEffort: String(model.reasoningEffort) } : {}) }
       if (model.sessionOnly) {
-        const sessionAgents = controller?.agents
-        if (sessionAgents?.selectForNextRequest && ctx.llm?.resolveCallConfig) {
-          const resolved = await ctx.llm.resolveCallConfig(request)
-          const selected = { provider: resolved.provider, model: resolved.model, ...(resolved.reasoningEffort === undefined ? {} : { reasoningEffort: resolved.reasoningEffort }) }
-          const apply = async () => sessionAgents.selectForNextRequest(agent, selected)
-          await (sessionAgents.serializeImageAdmission ? sessionAgents.serializeImageAdmission(agent, apply) : apply())
-        } else {
-          logger.warn('pointy: this DSH cannot change one session\'s model without saving the default; keeping the session\'s model')
-        }
+        await selectForSession({ resolveCallConfig: ctx.llm?.resolveCallConfig?.bind(ctx.llm), sessionAgents: controller?.agents }, agent, request, logger)
       } else {
         if (!controller?.selectModel) throw new Error('这个 DSH 版本不能从外面换模型')
         await controller.selectModel({ sessionId, ...request })
