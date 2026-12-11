@@ -1,5 +1,6 @@
 import { t, tm } from '../i18n/i18n.ts'
 import { activityLabel } from './activity.ts'
+import { imeGuard } from './ime.ts'
 import { renderMarkdown } from './markdown.ts'
 
 interface CardElements {
@@ -331,8 +332,9 @@ function openMenu() {
   menuOpensUp = undefined
   menuSearch = Object.assign(document.createElement('input'), { className: 'menu-search', placeholder: '搜索会话标题', spellcheck: false })
   menuSearch.addEventListener('input', onSearch)
+  const searchIme = imeGuard(menuSearch)
   menuSearch.addEventListener('keydown', (e) => {
-    if (e.isComposing) return
+    if (searchIme(e)) return
     const all = [...menu.querySelectorAll<HTMLElement>('.opt')].filter(b => b.offsetParent !== null)
     const at = all.findIndex(b => b.classList.contains('focus'))
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -925,8 +927,11 @@ window.card.onAgent((msg) => {
 })
 
 input.addEventListener('input', autoGrow)
+const inputIme = imeGuard(input)
 input.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (input.value.trim()) send('') }
+  // Check every key, so a Space or digit that commits a candidate uses up the window before Enter comes.
+  const ime = inputIme(e)
+  if (e.key === 'Enter' && !e.shiftKey && !ime) { e.preventDefault(); if (input.value.trim()) send('') }
 })
 $('send').addEventListener('click', () => send(''))
 quote.addEventListener('click', () => { quote.classList.toggle('open'); fitHeight() })
