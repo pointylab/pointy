@@ -1,5 +1,6 @@
 import { t, tm } from '../i18n/i18n.js';
 import { activityLabel } from './activity.js';
+import { imeGuard } from './ime.js';
 import { renderMarkdown } from './markdown.js';
 const $ = (id) => document.getElementById(id);
 const quote = $('quote');
@@ -17,6 +18,8 @@ let shotKind = 'element';
 let element;
 let askId;
 let finished = false;
+// ask-error put the reason on the card; the ask-done that follows keeps it
+let errorShown = false;
 let sessionId;
 let sessionName = { kind: 'new' };
 let asked = false;
@@ -275,6 +278,7 @@ function opt(value, name, meta, running, sub) {
 }
 let menuList;
 let menuSearch;
+let menuOpensUp;
 let searchSeq = 0;
 let searchTimer;
 function recentRows() {
@@ -321,10 +325,12 @@ function openMenu() {
     if ($('target').disabled)
         return;
     closeModelMenu();
+    menuOpensUp = undefined;
     menuSearch = Object.assign(document.createElement('input'), { className: 'menu-search', placeholder: '搜索会话标题', spellcheck: false });
     menuSearch.addEventListener('input', onSearch);
+    const searchIme = imeGuard(menuSearch);
     menuSearch.addEventListener('keydown', (e) => {
-        if (e.isComposing)
+        if (searchIme(e))
             return;
         const all = [...menu.querySelectorAll('.opt')].filter(b => b.offsetParent !== null);
         const at = all.findIndex(b => b.classList.contains('focus'));
@@ -366,20 +372,31 @@ function openMenu() {
     parts.push(Object.assign(document.createElement('div'), { className: 'menu-hint', textContent: 'Tab 切换当前对话 / 新任务' }));
     menu.replaceChildren(...parts);
     menu.hidden = false;
+    menu.scrollTop = 0;
     fillList(recentRows(), false);
     menuSearch.focus();
 }
 function fitMenu() {
+    if (menu.hidden)
+        return;
     const r = $('target').getBoundingClientRect();
     menu.style.left = `${r.left - 6}px`;
+    const scrollTop = menu.scrollTop;
+    menu.style.maxHeight = '';
     const h = menu.getBoundingClientRect().height;
-    if (r.top - h - 4 >= 0) {
-        menu.style.top = `${r.top - h - 4}px`;
-        return;
+    const above = Math.max(0, r.top - 4);
+    const below = Math.max(0, window.innerHeight - r.bottom - 4);
+    if (menuOpensUp === undefined)
+        menuOpensUp = h <= above;
+    const room = menuOpensUp ? above : below;
+    if (h > room) {
+        // max-height applies to the content box. Leave space for padding and borders.
+        const frame = h - parseFloat(getComputedStyle(menu).height);
+        menu.style.maxHeight = `${Math.max(0, room - frame)}px`;
     }
-    menu.style.top = `${r.bottom + 4}px`;
-    const need = Math.ceil(menu.getBoundingClientRect().bottom + 12);
-    if (need <= window.innerHeight)
+    menu.style.top = `${menuOpensUp ? Math.max(0, above - menu.getBoundingClientRect().height) : r.bottom + 4}px`;
+    menu.scrollTop = scrollTop;
+    if (menuOpensUp || h <= room)
         return;
     const card = $('card');
     if (!card.style.height) {
@@ -387,8 +404,9 @@ function fitMenu() {
         card.style.boxSizing = 'border-box';
         card.style.bottom = 'auto';
     }
-    window.card.menuRoom(need);
+    window.card.menuRoom(Math.ceil(r.bottom + 4 + h + 12));
 }
+window.addEventListener('resize', fitMenu);
 function closeMenu() {
     if (menu.hidden)
         return;
@@ -642,6 +660,7 @@ async function send(instruction, label) {
         sessionName = nameOf(known.get(to));
     askId = newId();
     finished = false;
+    errorShown = false;
     asked = true;
     addTurn(label || extra || instruction);
     input.value = '';
@@ -948,12 +967,14 @@ window.card.onAgent((msg) => {
             finished = true;
             if (rename(msg.title))
                 showTitle();
-            setStatus(msg.reason === 'completed' ? 'done' : 'error', msg.reason === 'completed' ? '完成' : `结束（${msg.reason}）`);
             stopProgress();
-            activity.className = '';
-            activity.hidden = msg.reason === 'completed';
-            if (msg.reason !== 'completed')
-                activity.textContent = `结束（${msg.reason}）`;
+            if (!(errorShown && msg.reason !== 'completed')) {
+                setStatus(msg.reason === 'completed' ? 'done' : 'error', msg.reason === 'completed' ? '完成' : `结束（${msg.reason}）`);
+                activity.className = '';
+                activity.hidden = msg.reason === 'completed';
+                if (msg.reason !== 'completed')
+                    activity.textContent = `结束（${msg.reason}）`;
+            }
             if (reply?.text)
                 addAfterLinks(progressFull ? keyLinks(reply.text) : []);
             if (progressFull && reply?.el && reply.text.length > 400) {
@@ -965,6 +986,7 @@ window.card.onAgent((msg) => {
             window.card.rendered('answered');
             break;
         case 'ask-error':
+            errorShown = true;
             setStatus('error', '出错了');
             stopProgress();
             activity.hidden = false;
@@ -975,8 +997,11 @@ window.card.onAgent((msg) => {
     }
 });
 input.addEventListener('input', autoGrow);
+const inputIme = imeGuard(input);
 input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    // Check every key, so a Space or digit that commits a candidate uses up the window before Enter comes.
+    const ime = inputIme(e);
+    if (e.key === 'Enter' && !e.shiftKey && !ime) {
         e.preventDefault();
         if (input.value.trim())
             send('');

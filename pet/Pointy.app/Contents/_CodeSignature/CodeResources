@@ -10,7 +10,7 @@
 		</data>
 		<key>Resources/Assets.car</key>
 		<data>
-		ouiN028N9SB7oRWpiEI343I9QSY=
+		3RT//e0g2xdmUPU8jGmW5Gpfa/U=
 		</data>
 		<key>Resources/build/app/bridge/card.js</key>
 		<data>
@@ -46,7 +46,7 @@
 		</data>
 		<key>Resources/build/app/card/card.css</key>
 		<data>
-		GAO2Y3ra7BRrEyJt9A3sgC0u92o=
+		tTeXdGGYSUTSd3jRQbBdK9YBhe4=
 		</data>
 		<key>Resources/build/app/card/card.html</key>
 		<data>
@@ -54,7 +54,11 @@
 		</data>
 		<key>Resources/build/app/card/card.js</key>
 		<data>
-		o0CVlBkPLHo8iT2DI0Ykr+hdL7s=
+		ucrzEHxuwxjhvUofqaINJS3iMVA=
+		</data>
+		<key>Resources/build/app/card/ime.js</key>
+		<data>
+		n4oql/XC+4wYpoWqWU+Ih/UkmpE=
 		</data>
 		<key>Resources/build/app/card/markdown.js</key>
 		<data>
@@ -86,7 +90,7 @@
 		</data>
 		<key>Resources/build/app/i18n/catalogs.js</key>
 		<data>
-		OOJBL6JiqnL3LF0Cl3tEmGFDHUo=
+		5RDWNxVafyaUMGZimMr+xK+U4E8=
 		</data>
 		<key>Resources/build/app/i18n/i18n.js</key>
 		<data>
@@ -178,7 +182,7 @@
 		</data>
 		<key>Resources/build/extension/background.js</key>
 		<data>
-		Og7Lb7uAaWabH/D/lBRHJEbdWH4=
+		jDRH7MOTpmjYK2oZxtnUD44NZ2s=
 		</data>
 		<key>Resources/build/extension/cursor-32.png</key>
 		<data>
@@ -198,7 +202,7 @@
 		</data>
 		<key>Resources/build/extension/manifest.json</key>
 		<data>
-		m1yJdKIn6PLUKQzowl3/AL0dVt8=
+		r6PVWwMvriSj0+Rq2z1U5CKoYL4=
 		</data>
 		<key>Resources/build/extension/pick.js</key>
 		<data>
@@ -226,7 +230,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			bP/dRC+kIgjZ7qs4YDBwK1Z5n9Xm4oJmdrvDHFmHOdE=
+			MkHp2EpcgSxxYeSTDyxz3r1XzdlMLvzyZBHAnexDr+k=
 			</data>
 		</dict>
 		<key>Resources/build/app/bridge/card.js</key>
@@ -289,7 +293,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			/z4wGmAQmq+r5rz4Xu5A526krGW8BurguezgxboaY+o=
+			ZDTGidl9XBpsXYa21z49XawK7VrKrdcZNLqY1f006Ec=
 			</data>
 		</dict>
 		<key>Resources/build/app/card/card.html</key>
@@ -303,7 +307,14 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			/reIv1vQdAnzVdQuZV2NvALfJoLQwP+xEP4rO5Bj4WQ=
+			mgfFW7R0gJmgh4v4rNJSbGl2PiY23EbeGz1qTb0zazM=
+			</data>
+		</dict>
+		<key>Resources/build/app/card/ime.js</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			bjQTeDWjKOjxfDuQWZkMCXylYEEe1TCszx9fujPsAS4=
 			</data>
 		</dict>
 		<key>Resources/build/app/card/markdown.js</key>
@@ -359,7 +370,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			pTYj2/ollwmTa9h+sGXx0ruoJfMqVindWeQG3DxGR0I=
+			1akgymbLCDacGx9usaNDFkcjZ8wTdkWJ/gaQyB3+Quw=
 			</data>
 		</dict>
 		<key>Resources/build/app/i18n/i18n.js</key>
@@ -520,7 +531,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			TaLKZZa0/Ht94En5XSHGjoZpATC/xKip0leVZMi7xoc=
+			vTqL1vFPM57YYauOvJu2ulQPBi/lLbpDMeNb4IaDsVQ=
 			</data>
 		</dict>
 		<key>Resources/build/extension/cursor-32.png</key>
@@ -555,7 +566,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			ymhFJcBCt1N5D3uNufh9W0nNdu00OlEgB0N0X9IFbeA=
+			ibaBt7Y3HjbeNShuAEYP+NTquZpa94RJJmXHx6SaH4g=
 			</data>
 		</dict>
 		<key>Resources/build/extension/pick.js</key>

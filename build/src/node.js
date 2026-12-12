@@ -5,8 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { BlockAssembler, createUserMessage } from '@deepseek-ai/dsh-llm';
 import { activityOf } from './activity.js';
+import { selectForSession } from './session-model.js';
 import { composeAsk, composeFirst, isOurPreamble } from './compose.js';
+import { failureText } from './failure.js';
+import { archivedSessionIds } from './archived.js';
+import { cardModels, readModelCatalog } from './models.js';
 import { APP_DIR, cleanOldApps, MAX_REPLACE_ATTEMPTS, peerAction, petLaunch, PLUGIN_ROOT, readyMessage } from './runtime.js';
+import { isChildSession } from './sessions.js';
 export const name = 'pointy';
 export const inject = ['llm', 'agents'];
 const PORT = Number(process.env.POINTY_PORT) || 47321;
@@ -307,12 +312,21 @@ export function apply(ctx) {
             answer('detach');
     };
     let webOrigin;
-    const uiInfo = () => ({ type: 'ui', kind: DESKTOP ? 'desktop' : 'web', origin: DESKTOP ? undefined : webOrigin });
-    function noteOrigin(origin) {
-        if (DESKTOP || typeof origin !== 'string' || !/^https?:\/\/[^/]+$/.test(origin) || origin === webOrigin)
+    let webPollExpiry;
+    const uiInfo = () => ({ type: 'ui', kind: DESKTOP ? 'desktop' : webOrigin ? 'web' : 'none', origin: webOrigin });
+    function setWebOrigin(origin) {
+        if (origin === webOrigin)
             return;
         webOrigin = origin;
         link.send(uiInfo());
+    }
+    function noteWebPoll(origin) {
+        if (DESKTOP || typeof origin !== 'string' || !/^https?:\/\/[^/]+$/.test(origin))
+            return;
+        setWebOrigin(origin);
+        // Leave time after a long poll for the browser to start its next one.
+        clearTimeout(webPollExpiry);
+        webPollExpiry = setTimeout(() => setWebOrigin(undefined), FOCUS_POLL_MS + 5_000);
     }
     function push(sessionId, state, extra = {}) {
         const msg = { type: 'state', sessionId, title: titles.get(sessionId), state, at: Date.now(), ...extra };
@@ -322,8 +336,8 @@ export function apply(ctx) {
         link.send(msg);
     }
     function isRoot(session) {
-        const depth = session?.header?.delegationDepth ?? session?.delegationDepth;
-        return depth === undefined || depth === 0;
+        const header = session?.header;
+        return !isChildSession({ origin: header?.origin ?? session?.origin, delegationDepth: header?.delegationDepth ?? session?.delegationDepth });
     }
     ctx.on('session/event', (session, event) => {
         if (typeof event?.time === 'number' && Date.now() - event.time > STALE_EVENT_MS)
@@ -334,6 +348,9 @@ export function apply(ctx) {
             case 'session/title':
                 // DSH 起正式标题前拿第一条消息开头当临时标题，那就是我们拼的内容块，不往外报
                 if (typeof data.title !== 'string')
+                    break;
+                // 子任务和侧边对话不进会话列表，标题也不记，免得从 titles 混回列表
+                if (!isRoot(session))
                     break;
                 if (isOurPreamble(data.title)) {
                     titles.delete(sid);
@@ -376,7 +393,7 @@ export function apply(ctx) {
                 if (kind === 'completed' || kind === 'max-tokens')
                     push(sid, 'done', { detail: kind });
                 else if (kind === 'error')
-                    push(sid, 'error', { detail: String(data.reason?.message ?? data.reason?.error ?? 'turn ended with an error').slice(0, 2000) });
+                    push(sid, 'error', { detail: failureText(data.reason?.error ?? data.reason?.message).slice(0, 2000) });
                 else
                     push(sid, 'idle', { detail: kind });
                 if (asks.has(sid))
@@ -398,7 +415,7 @@ export function apply(ctx) {
             void archiveSession(agent.id);
     }, { global: true });
     ctx.on('agent/error', ({ agent, error }) => {
-        const detail = String(error?.message ?? error).slice(0, 2000);
+        const detail = failureText(error, 'agent error').slice(0, 2000);
         push(agent.id, 'error', { detail });
         if (asks.has(agent.id))
             link.send({ type: 'ask-error', askId: asks.get(agent.id), sessionId: agent.id, error: detail });
@@ -495,7 +512,7 @@ export function apply(ctx) {
             Promise.all([listSessions().catch(() => []), modelCatalog().catch(() => ({}))]).then(([items, catalog]) => link.send({
                 type: 'sessions',
                 reqId: msg.reqId,
-                activeRoot: activeRoot ?? items[0]?.sessionId,
+                activeRoot: liveRoot() ?? items[0]?.sessionId,
                 items: items.slice(0, 15),
                 model: (route ?? DEFAULT_ROUTE).model,
                 workspaces: workspaceList(),
@@ -513,7 +530,8 @@ export function apply(ctx) {
                 started.delete(msg.sessionId);
                 archiving.delete(msg.sessionId);
                 leaving.delete(msg.sessionId);
-                requestFocus(msg.sessionId);
+                if (DESKTOP || webOrigin)
+                    requestFocus(msg.sessionId);
             }
         }
         else if (msg.type === 'archive') {
@@ -527,6 +545,11 @@ export function apply(ctx) {
             ask(msg).then(sessionId => link.send({ type: 'ask-accepted', askId: msg.askId, sessionId, title: titles.get(sessionId) }), error => link.send({ type: 'ask-error', askId: msg.askId, error: String(error?.message ?? error) }));
         }
     }
+    // The session Pointy treats as current, unless the user archived it in DSH:
+    // an archived session takes no new asks or files, so it counts as none.
+    function liveRoot() {
+        return activeRoot !== undefined && !archivedSessionIds(ctx.get('workspaceRegistry')).has(activeRoot) ? activeRoot : undefined;
+    }
     async function listSessions() {
         const controller = ctx.get('sessionController');
         const seen = new Map([...titles].filter(([id]) => !leaving.has(id)).map(([id, title]) => [id, { sessionId: id, title }]));
@@ -534,6 +557,11 @@ export function apply(ctx) {
         if (controller) {
             const { items } = await controller.list({}, AbortSignal.timeout(5000));
             for (const item of items) {
+                if (isChildSession(item)) {
+                    // Its title may have come in through session/title before the list did.
+                    seen.delete(item.sessionId);
+                    continue;
+                }
                 if (item.archived || item.blank || leaving.has(item.sessionId))
                     continue;
                 const named = item.projections?.values?.title ?? item.title ?? titles.get(item.sessionId);
@@ -543,7 +571,11 @@ export function apply(ctx) {
                 seen.set(item.sessionId, { sessionId: item.sessionId, title, updatedAt: item.updatedAt, running: item.running, model, workspace: workspaceOf.get(item.sessionId) });
             }
         }
+        // Archived in DSH: left out like its sidebar does, also when a cached title brought it in.
+        // Read after the list call, so an archive made while it ran still counts.
+        const archived = archivedSessionIds(ctx.get('workspaceRegistry'));
         return [...seen.values()]
+            .filter(s => !archived.has(s.sessionId))
             .sort((a, b) => Number(b.updatedAt ?? 0) - Number(a.updatedAt ?? 0) || String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')));
     }
     async function searchSessions(query) {
@@ -579,19 +611,7 @@ export function apply(ctx) {
         }));
     }
     async function modelCatalog() {
-        const controller = ctx.get('sessionController');
-        if (!controller?.modelCatalog)
-            return {};
-        const catalog = await controller.modelCatalog();
-        const models = (catalog?.groups ?? []).flatMap(g => g.models.map(m => ({
-            provider: g.id,
-            providerName: g.name,
-            model: m.id,
-            name: m.name || m.id,
-            ...(m.reasoning?.efforts?.length ? { efforts: m.reasoning.efforts.map(e => ({ id: e.id, name: e.name || e.id })), defaultEffort: m.reasoning.defaultEffort } : {}),
-        })));
-        const d = catalog?.default;
-        return { models, defaultModel: d?.provider && d?.model ? { provider: d.provider, model: d.model, ...(d.reasoningEffort ? { reasoningEffort: d.reasoningEffort } : {}) } : undefined };
+        return cardModels(await readModelCatalog(service => ctx.get(service)));
     }
     async function suggest({ material }) {
         const system = [
@@ -740,16 +760,7 @@ export function apply(ctx) {
         if (model?.provider && model?.model) {
             const request = { provider: String(model.provider), model: String(model.model), ...(model.reasoningEffort ? { reasoningEffort: String(model.reasoningEffort) } : {}) };
             if (model.sessionOnly) {
-                const sessionAgents = controller?.agents;
-                if (sessionAgents?.selectForNextRequest && ctx.llm?.resolveCallConfig) {
-                    const resolved = await ctx.llm.resolveCallConfig(request);
-                    const selected = { provider: resolved.provider, model: resolved.model, ...(resolved.reasoningEffort === undefined ? {} : { reasoningEffort: resolved.reasoningEffort }) };
-                    const apply = async () => sessionAgents.selectForNextRequest(agent, selected);
-                    await (sessionAgents.serializeImageAdmission ? sessionAgents.serializeImageAdmission(agent, apply) : apply());
-                }
-                else {
-                    logger.warn('pointy: this DSH cannot change one session\'s model without saving the default; keeping the session\'s model');
-                }
+                await selectForSession({ resolveCallConfig: ctx.llm?.resolveCallConfig?.bind(ctx.llm), sessionAgents: controller?.agents }, agent, request, logger);
             }
             else {
                 if (!controller?.selectModel)
@@ -786,12 +797,13 @@ export function apply(ctx) {
             .slice(0, MAX_DROPPED_FILES);
         if (files.length === 0)
             return { ok: false, error: '这些文件找不到' };
-        const agent = activeRoot === undefined ? undefined : ctx.agents.get(activeRoot);
+        const root = liveRoot();
+        const agent = root === undefined ? undefined : ctx.agents.get(root);
         if (agent === undefined)
             return { ok: false, error: '还没有正在用的会话，先在 DSH 里说句话吧' };
         const text = ['用户把这些文件拖给了 Pointy，请先查看：', ...files.map(f => `- ${f}`)].join('\n');
         agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }));
-        return { ok: true, sessionId: activeRoot, count: files.length };
+        return { ok: true, sessionId: root, count: files.length };
     }
     async function generateLine(req) {
         const now = Date.now();
@@ -861,12 +873,15 @@ export function apply(ctx) {
     ctx.inject(['connection'], (connectionCtx) => {
         const dispose = connectionCtx.connection.rpc.handle(RPC_CHANNEL, async (endpoint, params) => {
             if (endpoint === 'next-focus') {
-                noteOrigin(params?.origin);
+                noteWebPoll(params?.origin);
                 return { ok: true, value: await nextFocus() };
             }
             return { ok: false, error: { code: 'unknown-endpoint', message: `unknown endpoint ${endpoint}` } };
         });
         return async () => {
+            clearTimeout(webPollExpiry);
+            setWebOrigin(undefined);
+            pendingFocus = undefined;
             for (const resolve of focusWaiters)
                 resolve(null);
             await dispose();

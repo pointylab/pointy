@@ -12,6 +12,14 @@ async function hmac(token, data) {
     return hex(await crypto.subtle.sign('HMAC', key, enc.encode(data)));
 }
 const randomHex = () => hex(crypto.getRandomValues(new Uint8Array(16)));
+async function getInstallType() {
+    try {
+        return (await chrome.management?.getSelf?.())?.installType ?? '';
+    }
+    catch {
+        return '';
+    }
+}
 async function connect() {
     if (ws && ws.readyState <= WebSocket.OPEN)
         return;
@@ -28,7 +36,7 @@ async function connect() {
     sock.onmessage = async (ev) => {
         const msg = JSON.parse(ev.data);
         if (msg.type === 'challenge') {
-            sock.send(JSON.stringify({ type: 'hello', role: 'extension', id, browser: BROWSER, version: chrome.runtime.getManifest().version, nonce, proof: await hmac(token, `ext|${msg.nonce}`) }));
+            sock.send(JSON.stringify({ type: 'hello', role: 'extension', id, browser: BROWSER, version: chrome.runtime.getManifest().version, installType: await getInstallType(), nonce, proof: await hmac(token, `ext|${msg.nonce}`) }));
         }
         else if (msg.type === 'hello-ok') {
             if (msg.proof !== await hmac(token, `pet|${nonce}`))
@@ -47,7 +55,8 @@ async function connect() {
             focusTab(msg.origin);
         }
         else if (authed && msg.type === 'reload') {
-            chrome.runtime.reload();
+            if (await getInstallType() === 'development')
+                chrome.runtime.reload();
         }
         else if (authed && msg.type === 'pick-release') {
             const tabId = heldTabs.get(msg.reqId);
