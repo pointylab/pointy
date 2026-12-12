@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.6.1
+
+### 改进与修复
+
+- **兼容 DSH 0.3 模型目录与快答思考档位**（#58、#60，感谢 @Nagi-ovo）：优先从 `modelController.catalog()` 读取模型目录（保留 DSH 0.2 回退），修复 DSH 0.3 下卡片模型按钮不可用的问题；快答模式改为通过 `agent.model.select` 仅降低当前会话的思考深度，不再改写 DSH 默认模型。
+- **修复中文输入法选词回车误发送**（#59，感谢 @Nagi-ovo）：修复 macOS（WebKit）下在卡片输入框与会话搜索框中使用输入法选词按回车时直接发送消息或选中会话的问题。
+- **保留对话失败原因**（#61，感谢 @Nagi-ovo）：轮次出错结束时卡片不再被「结束（error）」覆盖，继续保留具体失败原因与 HTTP 状态码；修正失败状态详情出现 `[object Object]` 的问题。
+- **会话列表过滤已归档与子会话**（#62、#63，感谢 @Nagi-ovo）：从卡片会话列表中隐藏已在 DSH 中归档的会话以及 subagent / side 子会话，不再将它们视为当前活跃会话或向其发送拖入的文件。
+- **修复纯 TUI 下「在 DSH 里继续」误报**（#55，感谢 @bagpipe1289）：仅运行 DSH TUI 且没有桌面或网页前端时，点击「在 DSH 里继续」不再误报已在浏览器中切换，改为提示当前界面不支持自动跳转并保留会话。
+- **修复会话菜单搜索框与弹出方向**（#53、#54，感谢 @bagpipe1289）：修复搜索输入框超出菜单右边界的问题；展开工作区时菜单保持在打开一侧并在空间不足时允许滚动，避免靠近任务栏时选项被截断。
+- **浏览器扩展商店版适配**（#51）：非开发模式安装的扩展不再触发自动重载，避免与桌面端版本不一致时循环刷新；新增 `PRIVACY.md`。
+
+---
+
+### Improvements & Fixes
+
+- **DSH 0.3 model catalog and quick-mode thinking level** (#58, #60, thanks @Nagi-ovo): reads the model catalog from `modelController.catalog()` with a DSH 0.2 fallback so the card's model button works on DSH 0.3; lowers thinking effort for quick asks via `agent.model.select` without overwriting DSH's default model.
+- **IME commit Enter in card input and search** (#59, thanks @Nagi-ovo): stops WebKit on macOS from sending the message or picking a session when pressing Enter to commit an IME candidate.
+- **Preserve failure reason when a turn fails** (#61, thanks @Nagi-ovo): keeps the actual error message and HTTP status on the card instead of overwriting it with `error` on `turn/end`, and formats `LlmFailure` details instead of `[object Object]`.
+- **Hide archived, side, and subagent sessions** (#62, #63, thanks @Nagi-ovo): excludes sessions archived in DSH as well as subagent and side conversations from the card's session list and active-session tracking.
+- **Fix false browser-switch notice in TUI-only mode** (#55, thanks @bagpipe1289): when running DSH TUI without a desktop or web frontend, clicking "Continue in DSH" now reports that automatic switching is unavailable and keeps the session instead of claiming it switched in the browser.
+- **Session menu search width and placement** (#53, #54, thanks @bagpipe1289): keeps the search field inside the menu bounds, and keeps the menu on its opening side with scrolling when expanding workspaces near the screen edge.
+- **Store-installed browser extension compatibility** (#51): limits extension auto-reload to development installs so store installs don't reload in a loop against a different desktop version, and adds `PRIVACY.md`.
+
+**Full Changelog**: https://github.com/pointylab/pointy/compare/v0.6.0...v0.6.1
+
 ## v0.6.0
 
 ### 新功能
