@@ -30,7 +30,8 @@ func (*Desktop) WindowID(w *mygo.Window) desktop.WindowID {
 
 // AttachToOwner makes the card a window owned by owner's top-level window:
 // Windows keeps it above that window, hides it behind whatever covers that
-// window, and brings it back with it.
+// window, and brings it back with it. Windows refuses some owners, such as
+// the ApplicationFrameWindow of a UWP app; the card then stays always on top.
 func (*Desktop) AttachToOwner(w *mygo.Window, owner desktop.WindowID) error {
 	var root uintptr
 	if owner != 0 {
@@ -38,10 +39,13 @@ func (*Desktop) AttachToOwner(w *mygo.Window, owner desktop.WindowID) error {
 			return errNoWindow
 		}
 	}
-	w.SetAlwaysOnTop(false)
 	var err error
 	mygo.RunOnMain(func() { err = setWindowLong(w.NativeHandle(), gwlpHwndParent, root) })
-	return err
+	if err != nil {
+		return err
+	}
+	w.SetAlwaysOnTop(false)
+	return nil
 }
 
 // setWindowLong tells a failure from a previous value of 0 by the last
