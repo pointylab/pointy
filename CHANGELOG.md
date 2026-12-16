@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.6.2
+
+### 修复
+
+- **浏览器扩展配对失效后自动重新配对**（#66、#70）：Pointy 不再认识扩展保存的配对时，会明确告诉扩展，扩展随即清掉旧配对并重新请求配对。之前扩展会每分钟静默重连，弹窗一直显示「已配对，Pointy 没在运行」，网页指认全部退回到系统指认。
+- **评论里指住一段只引用这一段**（#67、#71）：在 GitHub、B 站评论里指住某一段或选中几个字时，卡片引用并发送的是指住的文字，整条评论作为上下文一起带上。之前会引用并发送整条评论。
+- **UWP 窗口上的卡片保持置顶**（#68、#69）：在「设置」等 UWP 应用上指认时，Windows 不允许把卡片挂到这类窗口下，卡片现在保持置顶，不会被窗口盖住。
+
+---
+
+### Fixes
+
+- **Re-pair when the extension's pairing is gone** (#66, #70): when Pointy no longer knows the extension's pairing, it now tells the extension, which drops it and asks to pair again. Before, the extension reconnected silently every minute, its popup said Pointy wasn't running, and every web pick fell back to the system pick.
+- **Quote only the paragraph picked in a comment** (#67, #71): pointing at one paragraph or selecting a phrase in a GitHub or Bilibili comment now quotes and sends that text, with the whole comment as context, instead of the whole comment.
+- **Keep cards on top over UWP apps** (#68, #69): Windows won't let a UWP window such as Settings own the card, so the card now stays always on top instead of falling behind it.
+
+**Full Changelog**: https://github.com/pointylab/pointy/compare/v0.6.1...v0.6.2
+
 ## v0.6.1
 
 ### 改进与修复
