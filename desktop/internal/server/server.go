@@ -171,6 +171,7 @@ func (r Routes) serve(c *Conn) {
 			c.Close()
 		case hello.Role == "extension":
 			if handler = r.Extension(c, hello, nonce); handler == nil {
+				c.Send(map[string]string{"type": "hello-denied"})
 				c.Close()
 			} else {
 				kick.Stop()
