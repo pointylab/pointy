@@ -168,6 +168,21 @@ func TestExtensionRoute(t *testing.T) {
 	}
 }
 
+func TestExtensionDenied(t *testing.T) {
+	url, _ := start(t, Routes{Extension: func(*Conn, Hello, string) Handler { return nil }})
+	c := dial(t, url)
+	if m, err := c.read(); err != nil || m["type"] != "challenge" {
+		t.Fatalf("challenge %v %v", m, err)
+	}
+	c.send(map[string]any{"type": "hello", "role": "extension", "id": "stale", "nonce": "n", "proof": "bad"})
+	if m, err := c.read(); err != nil || m["type"] != "hello-denied" {
+		t.Fatalf("reply %v %v", m, err)
+	}
+	if _, err := c.read(); !closedByServer(err) {
+		t.Fatalf("read after hello-denied: %v", err)
+	}
+}
+
 func TestNotJSONIsIgnored(t *testing.T) {
 	url, _ := start(t, Routes{})
 	c := dial(t, url)
