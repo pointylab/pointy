@@ -2,6 +2,7 @@ import { t, tm } from '../i18n/i18n.ts'
 import { activityLabel } from './activity.ts'
 import { imeGuard } from './ime.ts'
 import { renderMarkdown } from './markdown.ts'
+import { pickSelection } from './selection.ts'
 
 interface CardElements {
   input: HTMLTextAreaElement
@@ -828,7 +829,8 @@ window.card.onInit((data) => {
     $('note').hidden = false
   }
   element = g.element
-  selection = (element?.fields?.正文 || g.text || '').trim()
+  const picked = pickSelection(g.text, element?.fields?.正文)
+  selection = picked.selection
   if (element && !KEEP_AS_IS.has(element.kind)) selection = cleanText(selection)
   quote.textContent = selection
   $('quote-wrap').hidden = !selection
@@ -850,6 +852,7 @@ window.card.onInit((data) => {
     for (const [k, v] of Object.entries({ ...element.page, ...element.fields })) {
       if (v && k !== '正文') ctxItems.push({ label: k, text: String(v) })
     }
+    if (picked.body) ctxItems.push({ label: '正文', text: picked.body })
   }
   if (g.before) ctxItems.push({ label: '前文', text: g.before })
   if (g.after) ctxItems.push({ label: '后文', text: g.after })
