@@ -2,6 +2,7 @@ import { t, tm } from '../i18n/i18n.js';
 import { activityLabel } from './activity.js';
 import { imeGuard } from './ime.js';
 import { renderMarkdown } from './markdown.js';
+import { pickSelection } from './selection.js';
 const $ = (id) => document.getElementById(id);
 const quote = $('quote');
 const input = $('input');
@@ -868,7 +869,8 @@ window.card.onInit((data) => {
         $('note').hidden = false;
     }
     element = g.element;
-    selection = (element?.fields?.正文 || g.text || '').trim();
+    const picked = pickSelection(g.text, element?.fields?.正文);
+    selection = picked.selection;
     if (element && !KEEP_AS_IS.has(element.kind))
         selection = cleanText(selection);
     quote.textContent = selection;
@@ -901,6 +903,8 @@ window.card.onInit((data) => {
             if (v && k !== '正文')
                 ctxItems.push({ label: k, text: String(v) });
         }
+        if (picked.body)
+            ctxItems.push({ label: '正文', text: picked.body });
     }
     if (g.before)
         ctxItems.push({ label: '前文', text: g.before });

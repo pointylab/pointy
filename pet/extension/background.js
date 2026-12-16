@@ -46,6 +46,12 @@ async function connect() {
             // 有流量的 WebSocket 会让 MV3 service worker 一直活着
             keepalive = setInterval(() => sock.readyState === WebSocket.OPEN && sock.send('{"type":"ping"}'), KEEPALIVE_MS);
         }
+        else if (msg.type === 'hello-denied') {
+            await chrome.storage.local.remove(['id', 'token']);
+            // close() 同步把 readyState 置为 CLOSING，紧接着 connect() 不会被挡住
+            sock.close();
+            connect();
+        }
         else if (authed && msg.type === 'pick-abort') {
             if (pickTab)
                 chrome.tabs.sendMessage(pickTab.id, { type: 'pick-abort' }).catch(() => { });

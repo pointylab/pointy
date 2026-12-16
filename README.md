@@ -47,7 +47,12 @@
   <tr>
     <td align="center" width="33%"><b>网页</b><br><sub>指到一段话、一条评论、一张图。<br>需要浏览器扩展。</sub></td>
     <td align="center" width="33%"><b>普通程序</b><br><sub>指到一个按钮、一个选项、一段文字。<br>按 <kbd>[</kbd> <kbd>]</kbd> 调大调小范围。</sub></td>
-    <td align="center" width="33%"><b>只能截图的程序</b><br><sub>QQ、网易云这类读不到文字的程序，<br>用滚轮调虚线框，发框里的截图。</sub></td>
+    <td align="center" width="33%"><b>只能截图的程序</b><br><sub>QQ、游戏这类读不到文字的程序，<br>发截图；窗口大时用滚轮调虚线框。</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/pointylab/pointy/main/media/pick-web.gif" width="100%" alt="在维基百科上指住一段，问抹香鲸能潜多深"></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/pointylab/pointy/main/media/pick-app.gif" width="100%" alt="在 Windows 设置里指住「透明效果」，问开着会不会拖慢电脑"></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/pointylab/pointy/main/media/pick-window.gif" width="100%" alt="在植物大战僵尸杂交版里发窗口截图，问左边几株植物是什么"></td>
   </tr>
 </table>
 

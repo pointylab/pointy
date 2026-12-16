@@ -10,7 +10,7 @@
 		</data>
 		<key>Resources/Assets.car</key>
 		<data>
-		3RT//e0g2xdmUPU8jGmW5Gpfa/U=
+		6/A19z/yyLkmA205G+9PtWaMKTY=
 		</data>
 		<key>Resources/build/app/bridge/card.js</key>
 		<data>
@@ -54,7 +54,7 @@
 		</data>
 		<key>Resources/build/app/card/card.js</key>
 		<data>
-		ucrzEHxuwxjhvUofqaINJS3iMVA=
+		NFraag5FWdZ5djRWS6XifmIGdyk=
 		</data>
 		<key>Resources/build/app/card/ime.js</key>
 		<data>
@@ -87,6 +87,10 @@
 		<key>Resources/build/app/card/mascot/think.png</key>
 		<data>
 		v0KzbJi4V/hSrzIUhFc+ekII9q8=
+		</data>
+		<key>Resources/build/app/card/selection.js</key>
+		<data>
+		86tMe8kS7xDTUqHRvOvoorUJmFc=
 		</data>
 		<key>Resources/build/app/i18n/catalogs.js</key>
 		<data>
@@ -182,7 +186,7 @@
 		</data>
 		<key>Resources/build/extension/background.js</key>
 		<data>
-		jDRH7MOTpmjYK2oZxtnUD44NZ2s=
+		/XZZeUNQQUA9o4r2toHgmni22hw=
 		</data>
 		<key>Resources/build/extension/cursor-32.png</key>
 		<data>
@@ -230,7 +234,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			MkHp2EpcgSxxYeSTDyxz3r1XzdlMLvzyZBHAnexDr+k=
+			ZtCiWsrvxLXvFx46OfGKKkngraDBba9TlWa7fCNerX8=
 			</data>
 		</dict>
 		<key>Resources/build/app/bridge/card.js</key>
@@ -307,7 +311,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			mgfFW7R0gJmgh4v4rNJSbGl2PiY23EbeGz1qTb0zazM=
+			pDsGBsM0gCE/mGjTd/JZdh97AWha27CDji/1kID6LKc=
 			</data>
 		</dict>
 		<key>Resources/build/app/card/ime.js</key>
@@ -364,6 +368,13 @@
 			<key>hash2</key>
 			<data>
 			4oa4AuiioDrlSI6OK3tRrMfJYyqBkYX/MHkEvfarhTI=
+			</data>
+		</dict>
+		<key>Resources/build/app/card/selection.js</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			YtCFdwo69AifKqa9IYuLdNL8arkCseDAhEM2Qni86yY=
 			</data>
 		</dict>
 		<key>Resources/build/app/i18n/catalogs.js</key>
@@ -531,7 +542,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			vTqL1vFPM57YYauOvJu2ulQPBi/lLbpDMeNb4IaDsVQ=
+			vUy+pldu5z7ITYhkfCBut3PttgdMaDYXpIvOZ+PHl8o=
 			</data>
 		</dict>
 		<key>Resources/build/extension/cursor-32.png</key>
